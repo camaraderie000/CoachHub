@@ -2,6 +2,19 @@ spring:
   application:
     name: user-service
 
+  config:
+    import: "optional:file:./.env[.properties]"
+
+  datasource:
+    url: jdbc:postgresql://localhost:${USER_DB_PORT:5432}/${USER_DB_NAME}
+    username: ${USER_DB_USERNAME}
+    password: ${USER_DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+
+  liquibase:
+    enabled: true
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+
 server:
   address: 127.0.0.1
   port: 8081

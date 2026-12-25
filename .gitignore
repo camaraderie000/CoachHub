@@ -1,0 +1,35 @@
+# IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+
+# Maven
+target/
+dependency-reduced-pom.xml
+
+# Java
+*.class
+hs_err_pid*
+replay_pid*
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Security
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+
+# Logs
+*.log
+logs/
+
+# Operating systems
+.DS_Store
+Thumbs.db

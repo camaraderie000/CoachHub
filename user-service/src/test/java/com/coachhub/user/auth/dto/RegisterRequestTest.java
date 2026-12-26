@@ -234,4 +234,107 @@ class RegisterRequestTest {
                         violation.getPropertyPath().toString())
                 .contains(fieldName);
     }
+
+    @Test
+    void shouldTrimEmailAndDisplayName() {
+
+        RegisterRequest request = new RegisterRequest(
+                "  ivan@example.com  ",
+                VALID_PASSWORD,
+                "  Иван Петров  ",
+                RegistrationRole.ATHLETE
+        );
+
+        assertThat(request.email())
+                .isEqualTo("ivan@example.com");
+
+        assertThat(request.displayName())
+                .isEqualTo("Иван Петров");
+    }
+
+    @Test
+    void shouldNotTrimPassword() {
+
+        String password = "  StrongPassword123!  ";
+
+        RegisterRequest request = new RegisterRequest(
+                VALID_EMAIL,
+                password,
+                VALID_NAME,
+                RegistrationRole.ATHLETE
+        );
+
+        assertThat(request.password()).isEqualTo(password);
+    }
+
+    @Test
+    void shouldAcceptPasswordWithExactly72Bytes() {
+
+        String password = "a".repeat(72);
+
+        RegisterRequest request = new RegisterRequest(
+                VALID_EMAIL,
+                password,
+                VALID_NAME,
+                RegistrationRole.ATHLETE
+        );
+
+        assertThat(validator.validate(request)).isEmpty();
+    }
+
+    @Test
+    void shouldRejectPasswordLongerThan72Bytes() {
+
+        String password = "я".repeat(40);
+
+        RegisterRequest request = new RegisterRequest(
+                VALID_EMAIL,
+                password,
+                VALID_NAME,
+                RegistrationRole.ATHLETE
+        );
+
+        assertInvalidField(request, "passwordLengthValid");
+    }
+
+    @Test
+    void shouldAcceptCyrillicPasswordWithExactly72Bytes() {
+
+        String password = "я".repeat(36);
+
+        RegisterRequest request = new RegisterRequest(
+                VALID_EMAIL,
+                password,
+                VALID_NAME,
+                RegistrationRole.ATHLETE
+        );
+
+        assertThat(validator.validate(request)).isEmpty();
+    }
+
+    @Test
+    void shouldRejectDisplayNameWithOnlySpaces() {
+
+        RegisterRequest request = new RegisterRequest(
+                VALID_EMAIL,
+                VALID_PASSWORD,
+                "       ",
+                RegistrationRole.ATHLETE
+        );
+
+        assertInvalidField(request, "displayName");
+    }
+
+    @Test
+    void shouldRejectDisplayNameWithOneCharacterAfterTrimming() {
+
+        RegisterRequest request = new RegisterRequest(
+                VALID_EMAIL,
+                VALID_PASSWORD,
+                "   A   ",
+                RegistrationRole.ATHLETE
+        );
+
+        assertInvalidField(request, "displayName");
+    }
 }

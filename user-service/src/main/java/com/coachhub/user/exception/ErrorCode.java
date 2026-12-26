@@ -3,10 +3,33 @@ package com.coachhub.user.exception;
 import org.springframework.http.HttpStatus;
 
 public enum ErrorCode {
-
     EMAIL_ALREADY_EXISTS(
             HttpStatus.CONFLICT,
             "Пользователь с таким email уже существует"
+    ),
+    INVALID_VERIFICATION_CODE(
+            HttpStatus.BAD_REQUEST,
+            "Неверный или просроченный код подтверждения"
+    ),
+    VERIFICATION_ATTEMPTS_EXCEEDED(
+            HttpStatus.TOO_MANY_REQUESTS,
+            "Превышено количество попыток ввода кода"
+    ),
+    VERIFICATION_CODE_RATE_LIMIT(
+            HttpStatus.TOO_MANY_REQUESTS,
+            "Повторная отправка кода временно недоступна"
+    ),
+    EMAIL_VERIFICATION_UNAVAILABLE(
+            HttpStatus.SERVICE_UNAVAILABLE,
+            "Сервис подтверждения почты временно недоступен"
+    ),
+    EMAIL_ALREADY_VERIFIED(
+            HttpStatus.CONFLICT,
+            "Email уже подтверждён"
+    ),
+    ACCOUNT_BLOCKED(
+            HttpStatus.FORBIDDEN,
+            "Аккаунт заблокирован"
     );
 
     private final HttpStatus status;

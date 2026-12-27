@@ -51,3 +51,11 @@ app:
     resend-cooldown-seconds: 60
     max-attempts: 5
     secret: ${EMAIL_VERIFICATION_SECRET}
+
+  jwt:
+    issuer: coachhub-user-service
+    audience: coachhub-api
+    access-ttl: 15m
+    refresh-ttl: 30d
+    private-key-path: ${JWT_PRIVATE_KEY_PATH:file:./keys/private.pem}
+    public-key-path: ${JWT_PUBLIC_KEY_PATH:file:./keys/public.pem}

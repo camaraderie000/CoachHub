@@ -33,3 +33,7 @@ logs/
 # Operating systems
 .DS_Store
 Thumbs.db
+
+# JWT keys
+/keys/
+*.pem

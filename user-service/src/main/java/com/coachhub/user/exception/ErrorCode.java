@@ -3,33 +3,70 @@ package com.coachhub.user.exception;
 import org.springframework.http.HttpStatus;
 
 public enum ErrorCode {
+
     EMAIL_ALREADY_EXISTS(
             HttpStatus.CONFLICT,
             "Пользователь с таким email уже существует"
     ),
+
     INVALID_VERIFICATION_CODE(
             HttpStatus.BAD_REQUEST,
             "Неверный или просроченный код подтверждения"
     ),
+
     VERIFICATION_ATTEMPTS_EXCEEDED(
             HttpStatus.TOO_MANY_REQUESTS,
             "Превышено количество попыток ввода кода"
     ),
+
     VERIFICATION_CODE_RATE_LIMIT(
             HttpStatus.TOO_MANY_REQUESTS,
             "Повторная отправка кода временно недоступна"
     ),
+
     EMAIL_VERIFICATION_UNAVAILABLE(
             HttpStatus.SERVICE_UNAVAILABLE,
             "Сервис подтверждения почты временно недоступен"
     ),
+
     EMAIL_ALREADY_VERIFIED(
             HttpStatus.CONFLICT,
             "Email уже подтверждён"
     ),
+
     ACCOUNT_BLOCKED(
             HttpStatus.FORBIDDEN,
             "Аккаунт заблокирован"
+    ),
+
+    INVALID_CREDENTIALS(
+            HttpStatus.UNAUTHORIZED,
+            "Неверный email или пароль"
+    ),
+
+    EMAIL_NOT_VERIFIED(
+            HttpStatus.FORBIDDEN,
+            "Необходимо подтвердить электронную почту"
+    ),
+
+    INVALID_REFRESH_TOKEN(
+            HttpStatus.UNAUTHORIZED,
+            "Недействительный или просроченный refresh token"
+    ),
+
+    UNAUTHORIZED(
+            HttpStatus.UNAUTHORIZED,
+            "Требуется авторизация"
+    ),
+
+    ACCESS_DENIED(
+            HttpStatus.FORBIDDEN,
+            "Недостаточно прав доступа"
+    ),
+
+    USER_NOT_FOUND(
+            HttpStatus.NOT_FOUND,
+            "Пользователь не найден"
     );
 
     private final HttpStatus status;

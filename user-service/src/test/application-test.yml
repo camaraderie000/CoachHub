@@ -1,0 +1,25 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:1/test
+    username: test
+    password: test
+
+  data:
+    redis:
+      host: localhost
+      port: 1
+
+app:
+  email-verification:
+    code-ttl-seconds: 300
+    resend-cooldown-seconds: 60
+    max-attempts: 5
+    secret: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+
+  jwt:
+    issuer: coachhub-user-service
+    audience: coachhub-api
+    access-ttl: 15m
+    refresh-ttl: 30d
+    private-key-path: unused-private-key
+    public-key-path: unused-public-key

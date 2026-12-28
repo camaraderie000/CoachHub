@@ -67,9 +67,25 @@ public enum ErrorCode {
     USER_NOT_FOUND(
             HttpStatus.NOT_FOUND,
             "Пользователь не найден"
+    ),
+
+    ROLE_ALREADY_ASSIGNED(
+            HttpStatus.CONFLICT,
+            "Пользователь уже имеет указанную роль"
+    ),
+
+    ROLE_ASSIGNMENT_FORBIDDEN(
+            HttpStatus.FORBIDDEN,
+            "Самостоятельное назначение этой роли запрещено"
+    ),
+
+    ATHLETE_ROLE_REQUIRED(
+            HttpStatus.FORBIDDEN,
+            "Для изменения профиля атлета необходима роль ATHLETE"
     );
 
     private final HttpStatus status;
+
     private final String message;
 
     ErrorCode(HttpStatus status, String message) {

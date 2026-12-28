@@ -1,5 +1,6 @@
 package com.coachhub.user.config;
 
+import com.coachhub.user.security.InternalServiceAccess;
 import com.coachhub.user.security.SecurityErrorHandler;
 import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
@@ -21,8 +22,10 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             SecurityErrorHandler securityErrorHandler,
+            InternalServiceAccess internalServiceAccess,
             Environment environment
     ) throws Exception {
+
         http.csrf(AbstractHttpConfigurer::disable);
 
         http.formLogin(AbstractHttpConfigurer::disable);
@@ -65,28 +68,53 @@ public class SecurityConfig {
                 ).permitAll();
             }
 
+            authorize.requestMatchers(
+                    HttpMethod.GET,
+                    "/internal/v1/accounts/{userId}/status"
+            ).access(internalServiceAccess.gateway());
+
+            authorize.requestMatchers(
+                    HttpMethod.GET,
+                    "/internal/v1/accounts/{userId}/public"
+            ).access(internalServiceAccess.coach());
+
+            authorize.requestMatchers(
+                    "/internal/**"
+            ).denyAll();
+
             authorize.anyRequest().authenticated();
         });
 
         http.oauth2ResourceServer(resourceServer ->
                 resourceServer
-                        .jwt(jwt -> jwt.jwtAuthenticationConverter(
-                                jwtAuthenticationConverter()
-                        ))
-                        .authenticationEntryPoint(securityErrorHandler)
-                        .accessDeniedHandler(securityErrorHandler)
+                        .jwt(jwt ->
+                                jwt.jwtAuthenticationConverter(
+                                        jwtAuthenticationConverter()
+                                )
+                        )
+                        .authenticationEntryPoint(
+                                securityErrorHandler
+                        )
+                        .accessDeniedHandler(
+                                securityErrorHandler
+                        )
         );
 
         http.exceptionHandling(exceptions ->
                 exceptions
-                        .authenticationEntryPoint(securityErrorHandler)
-                        .accessDeniedHandler(securityErrorHandler)
+                        .authenticationEntryPoint(
+                                securityErrorHandler
+                        )
+                        .accessDeniedHandler(
+                                securityErrorHandler
+                        )
         );
 
         return http.build();
     }
 
     private JwtAuthenticationConverter jwtAuthenticationConverter() {
+
         JwtGrantedAuthoritiesConverter authoritiesConverter =
                 new JwtGrantedAuthoritiesConverter();
 

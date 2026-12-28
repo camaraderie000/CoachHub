@@ -1,5 +1,6 @@
 package com.coachhub.user.account.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
@@ -17,7 +18,6 @@ import java.time.Instant;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
-import com.fasterxml.jackson.annotation.JsonIgnore;
 
 @Entity
 @Table(name = "users")
@@ -57,7 +57,11 @@ public class User {
     @Column(name = "role", nullable = false, length = 30)
     private Set<UserRole> roles = new HashSet<>();
 
-    @Column(name = "created_at", nullable = false, updatable = false)
+    @Column(
+            name = "created_at",
+            nullable = false,
+            updatable = false
+    )
     private Instant createdAt;
 
     @Column(name = "updated_at", nullable = false)
@@ -82,6 +86,37 @@ public class User {
         this.roles.add(role);
         this.createdAt = now;
         this.updatedAt = now;
+    }
+
+    public void changeDisplayName(
+            String displayName,
+            Instant now
+    ) {
+        this.displayName = displayName;
+        this.updatedAt = now;
+    }
+
+    public boolean addRole(
+            UserRole role,
+            Instant now
+    ) {
+        if (role != UserRole.ATHLETE && role != UserRole.COACH) {
+            throw new IllegalArgumentException(
+                    "Role cannot be assigned through self-service"
+            );
+        }
+
+        boolean added = roles.add(role);
+
+        if (added) {
+            this.updatedAt = now;
+        }
+
+        return added;
+    }
+
+    public boolean hasRole(UserRole role) {
+        return roles.contains(role);
     }
 
     @JsonIgnore

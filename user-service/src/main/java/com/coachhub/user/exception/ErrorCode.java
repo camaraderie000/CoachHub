@@ -82,6 +82,26 @@ public enum ErrorCode {
     ATHLETE_ROLE_REQUIRED(
             HttpStatus.FORBIDDEN,
             "Для изменения профиля атлета необходима роль ATHLETE"
+    ),
+
+    INVALID_PASSWORD_RESET_CODE(
+            HttpStatus.BAD_REQUEST,
+            "Неверный или просроченный код восстановления пароля"
+    ),
+
+    PASSWORD_RESET_ATTEMPTS_EXCEEDED(
+            HttpStatus.TOO_MANY_REQUESTS,
+            "Превышено количество попыток ввода кода восстановления"
+    ),
+
+    LOGIN_RATE_LIMIT_EXCEEDED(
+            HttpStatus.TOO_MANY_REQUESTS,
+            "Слишком много попыток входа. Попробуйте позже"
+    ),
+
+    AUTH_STORAGE_UNAVAILABLE(
+            HttpStatus.SERVICE_UNAVAILABLE,
+            "Сервис авторизации временно недоступен"
     );
 
     private final HttpStatus status;

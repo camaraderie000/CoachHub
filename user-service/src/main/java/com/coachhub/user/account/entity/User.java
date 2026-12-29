@@ -96,6 +96,14 @@ public class User {
         this.updatedAt = now;
     }
 
+    public void changePassword(
+            String passwordHash,
+            Instant now
+    ) {
+        this.passwordHash = passwordHash;
+        this.updatedAt = now;
+    }
+
     public boolean addRole(
             UserRole role,
             Instant now

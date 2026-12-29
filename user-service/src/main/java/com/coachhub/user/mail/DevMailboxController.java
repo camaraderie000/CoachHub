@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
+import java.util.Optional;
 
 @RestController
 @Profile("local")
@@ -18,13 +19,24 @@ public class DevMailboxController {
 
     private final MockEmailSender mockEmailSender;
 
-    public DevMailboxController(MockEmailSender mockEmailSender) {
+    public DevMailboxController(
+            MockEmailSender mockEmailSender
+    ) {
         this.mockEmailSender = mockEmailSender;
     }
 
     @GetMapping
     public ResponseEntity<Map<String, String>> getMessage(
-            @RequestParam String email,
+
+            @RequestParam("email")
+            String email,
+
+            @RequestParam(
+                    name = "purpose",
+                    defaultValue = "verification"
+            )
+            String purpose,
+
             HttpServletRequest request
     ) {
         String address = request.getRemoteAddr();
@@ -32,16 +44,30 @@ public class DevMailboxController {
         if (!"127.0.0.1".equals(address)
                 && !"0:0:0:0:0:0:0:1".equals(address)
                 && !"::1".equals(address)) {
+
             return ResponseEntity.notFound().build();
         }
 
-        return mockEmailSender.getVerificationCode(email)
+        Optional<String> message = switch (purpose) {
+
+            case "verification" ->
+                    mockEmailSender.getVerificationCode(email);
+
+            case "reset" ->
+                    mockEmailSender.getPasswordResetCode(email);
+
+            default -> Optional.empty();
+        };
+
+        return message
                 .map(code -> ResponseEntity.ok()
                         .cacheControl(CacheControl.noStore())
                         .body(Map.of(
                                 "email", email,
                                 "code", code
                         )))
-                .orElseGet(() -> ResponseEntity.notFound().build());
+                .orElseGet(() ->
+                        ResponseEntity.notFound().build()
+                );
     }
 }

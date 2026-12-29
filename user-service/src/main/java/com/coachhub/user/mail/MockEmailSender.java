@@ -1,6 +1,7 @@
 package com.coachhub.user.mail;
 
 import com.coachhub.user.config.EmailVerificationProperties;
+import com.coachhub.user.config.PasswordRecoveryProperties;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
@@ -21,14 +22,19 @@ public class MockEmailSender implements EmailSender {
             new LinkedHashMap<>();
 
     private final Clock clock;
-    private final EmailVerificationProperties properties;
+
+    private final EmailVerificationProperties verificationProperties;
+
+    private final PasswordRecoveryProperties recoveryProperties;
 
     public MockEmailSender(
             Clock clock,
-            EmailVerificationProperties properties
+            EmailVerificationProperties verificationProperties,
+            PasswordRecoveryProperties recoveryProperties
     ) {
         this.clock = clock;
-        this.properties = properties;
+        this.verificationProperties = verificationProperties;
+        this.recoveryProperties = recoveryProperties;
     }
 
     @Override
@@ -36,31 +42,71 @@ public class MockEmailSender implements EmailSender {
             String email,
             String code
     ) {
-        removeExpiredMessages();
+        saveMessage(
+                verificationKey(email),
+                code,
+                verificationProperties.codeTtlSeconds()
+        );
+    }
 
-        String normalizedEmail = normalizeEmail(email);
-
-        Instant expiresAt = clock.instant()
-                .plusSeconds(properties.codeTtlSeconds());
-
-        messages.remove(normalizedEmail);
-        if (messages.size() >= MAX_MESSAGES) {
-            messages.remove(messages.keySet().iterator().next());
-        }
-        messages.put(
-                normalizedEmail,
-                new MailMessage(code, expiresAt)
+    @Override
+    public synchronized void sendPasswordResetCode(
+            String email,
+            String code
+    ) {
+        saveMessage(
+                passwordResetKey(email),
+                code,
+                recoveryProperties.codeTtlSeconds()
         );
     }
 
     public synchronized Optional<String> getVerificationCode(
             String email
     ) {
+        return getMessage(verificationKey(email));
+    }
+
+    public synchronized Optional<String> getPasswordResetCode(
+            String email
+    ) {
+        return getMessage(passwordResetKey(email));
+    }
+
+    private void saveMessage(
+            String key,
+            String code,
+            int ttlSeconds
+    ) {
         removeExpiredMessages();
-        MailMessage message = messages.get(normalizeEmail(email));
+
+        Instant expiresAt = clock.instant()
+                .plusSeconds(ttlSeconds);
+
+        messages.remove(key);
+
+        if (messages.size() >= MAX_MESSAGES) {
+            messages.remove(
+                    messages.keySet().iterator().next()
+            );
+        }
+
+        messages.put(
+                key,
+                new MailMessage(code, expiresAt)
+        );
+    }
+
+    private Optional<String> getMessage(String key) {
+
+        removeExpiredMessages();
+
+        MailMessage message = messages.get(key);
+
         if (message == null) {
             return Optional.empty();
         }
+
         return Optional.of(message.code());
     }
 
@@ -72,6 +118,15 @@ public class MockEmailSender implements EmailSender {
                 message -> !message.expiresAt().isAfter(now)
         );
     }
+
+    private String verificationKey(String email) {
+        return "verification:" + normalizeEmail(email);
+    }
+
+    private String passwordResetKey(String email) {
+        return "password-reset:" + normalizeEmail(email);
+    }
+
     private String normalizeEmail(String email) {
         return email.strip().toLowerCase(Locale.ROOT);
     }
@@ -80,6 +135,7 @@ public class MockEmailSender implements EmailSender {
             String code,
             Instant expiresAt
     ) {
+
         @Override
         public String toString() {
             return "MailMessage[code=REDACTED]";

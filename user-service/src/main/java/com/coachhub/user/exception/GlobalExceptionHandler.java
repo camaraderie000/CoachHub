@@ -52,8 +52,8 @@ public class GlobalExceptionHandler {
 
                     String field = error.getField();
 
-                    if ("passwordLengthValid".equals(field)) {
-                        field = "password";
+                    if ("newPasswordLengthValid".equals(field)) {
+                        field = "newPassword";
                     }
 
                     fieldErrors.putIfAbsent(

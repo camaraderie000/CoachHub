@@ -34,4 +34,17 @@ public interface RefreshSessionRepository
             @Param("activeStatus") RefreshSessionStatus activeStatus,
             @Param("revokedStatus") RefreshSessionStatus revokedStatus
     );
+
+    @Modifying(flushAutomatically = true)
+    @Query("""
+            UPDATE RefreshSession s
+            SET s.status = :revokedStatus
+            WHERE s.userId = :userId
+              AND s.status = :activeStatus
+            """)
+    int revokeAllByUserId(
+            @Param("userId") UUID userId,
+            @Param("activeStatus") RefreshSessionStatus activeStatus,
+            @Param("revokedStatus") RefreshSessionStatus revokedStatus
+    );
 }

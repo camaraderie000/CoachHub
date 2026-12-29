@@ -3,6 +3,7 @@ package com.coachhub.user.config;
 import com.coachhub.user.security.InternalServiceAccess;
 import com.coachhub.user.security.SecurityErrorHandler;
 import jakarta.servlet.DispatcherType;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
@@ -16,6 +17,7 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtGra
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration(proxyBeanMethods = false)
+@EnableConfigurationProperties(PasswordRecoveryProperties.class)
 public class SecurityConfig {
 
     @Bean
@@ -55,7 +57,9 @@ public class SecurityConfig {
                     "/api/v1/auth/resend-code",
                     "/api/v1/auth/login",
                     "/api/v1/auth/refresh",
-                    "/api/v1/auth/logout"
+                    "/api/v1/auth/logout",
+                    "/api/v1/auth/forgot-password",
+                    "/api/v1/auth/reset-password"
             ).permitAll();
 
             if (environment.acceptsProfiles(

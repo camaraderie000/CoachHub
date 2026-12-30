@@ -1,0 +1,17 @@
+databaseChangeLog:
+
+  - include:
+      file: changes/001-create-coach-profiles.sql
+      relativeToChangelogFile: true
+
+  - include:
+      file: changes/002-create-specializations.sql
+      relativeToChangelogFile: true
+
+  - include:
+      file: changes/003-create-coach-specializations.sql
+      relativeToChangelogFile: true
+
+  - include:
+      file: changes/004-create-offerings.sql
+      relativeToChangelogFile: true

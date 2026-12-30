@@ -1,0 +1,50 @@
+spring:
+  application:
+    name: coach-service
+
+  config:
+    import: "optional:file:./.env[.properties]"
+
+  datasource:
+    url: jdbc:postgresql://localhost:${COACH_DB_PORT:5433}/${COACH_DB_NAME}
+    username: ${COACH_DB_USERNAME}
+    password: ${COACH_DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+
+  liquibase:
+    enabled: true
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+
+  jpa:
+    open-in-view: false
+    show-sql: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: true
+
+  jackson:
+    deserialization:
+      fail-on-numbers-for-enums: true
+      fail-on-unknown-properties: true
+
+server:
+  address: 127.0.0.1
+  port: 8082
+
+  error:
+    include-stacktrace: never
+    include-message: never
+
+app:
+  jwt:
+    issuer: coachhub-user-service
+    audience: coachhub-api
+    public-key: ${JWT_PUBLIC_KEY_PATH:file:./keys/public.pem}
+
+  user-service:
+    base-url: ${USER_SERVICE_URL:http://localhost:8081}
+    secret: ${COACH_USER_SECRET}
+    connect-timeout: 2s
+    read-timeout: 3s

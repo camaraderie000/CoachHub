@@ -22,6 +22,28 @@ services:
       retries: 10
       start_period: 10s
 
+  coach-postgres:
+    image: postgres:17.6
+    container_name: coachhub-coach-postgres
+
+    environment:
+      POSTGRES_DB: ${COACH_DB_NAME}
+      POSTGRES_USER: ${COACH_DB_USERNAME}
+      POSTGRES_PASSWORD: ${COACH_DB_PASSWORD:?COACH_DB_PASSWORD is required}
+
+    ports:
+      - "127.0.0.1:${COACH_DB_PORT}:5432"
+
+    volumes:
+      - coach-postgres-data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
   redis:
     image: redis:7.4.2-alpine
     container_name: coachhub-redis
@@ -39,3 +61,4 @@ services:
 
 volumes:
   user-postgres-data:
+  coach-postgres-data:

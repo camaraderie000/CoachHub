@@ -21,6 +21,7 @@
     <name>CoachHub</name>
 
     <modules>
+        <module>contracts/event-contracts</module>
         <module>user-service</module>
         <module>coach-service</module>
     </modules>

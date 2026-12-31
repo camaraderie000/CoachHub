@@ -35,6 +35,21 @@ spring:
       max-file-size: 5MB
       max-request-size: 6MB
 
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+
+      properties:
+        enable.idempotence: true
+        max.block.ms: 5000
+        request.timeout.ms: 5000
+        delivery.timeout.ms: 15000
+        retry.backoff.ms: 500
+
 server:
   address: 127.0.0.1
   port: 8082
@@ -64,3 +79,10 @@ app:
     connect-timeout: 3s
     read-timeout: 10s
     write-timeout: 10s
+
+  outbox:
+    enabled: true
+    poll-interval-ms: 2000
+    batch-size: 10
+    lease-seconds: 60
+    retry-delay-seconds: 10

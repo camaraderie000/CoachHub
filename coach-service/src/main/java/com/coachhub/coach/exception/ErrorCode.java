@@ -62,6 +62,41 @@ public enum ErrorCode {
     ACCESS_DENIED(
             HttpStatus.FORBIDDEN,
             "Недостаточно прав доступа"
+    ),
+
+    FILE_EMPTY(
+            HttpStatus.BAD_REQUEST,
+            "Файл не должен быть пустым"
+    ),
+
+    FILE_TOO_LARGE(
+            HttpStatus.PAYLOAD_TOO_LARGE,
+            "Размер файла превышает допустимый лимит"
+    ),
+
+    FILE_TYPE_NOT_ALLOWED(
+            HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+            "Допустимы только PDF, JPEG и PNG"
+    ),
+
+    INVALID_FILE_NAME(
+            HttpStatus.BAD_REQUEST,
+            "Недопустимое имя файла"
+    ),
+
+    INVALID_FILE_SIGNATURE(
+            HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+            "Содержимое файла не соответствует его формату"
+    ),
+
+    FILE_NOT_FOUND(
+            HttpStatus.NOT_FOUND,
+            "Файл не найден"
+    ),
+
+    FILE_STORAGE_UNAVAILABLE(
+            HttpStatus.SERVICE_UNAVAILABLE,
+            "Объектное хранилище временно недоступно"
     );
 
     private final HttpStatus status;

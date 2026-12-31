@@ -18,6 +18,10 @@
     <name>Coach Service</name>
     <description>Coach profiles and offerings management service</description>
 
+    <properties>
+        <minio.version>8.5.17</minio.version>
+    </properties>
+
     <dependencies>
 
         <dependency>
@@ -54,6 +58,12 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>io.minio</groupId>
+            <artifactId>minio</artifactId>
+            <version>${minio.version}</version>
         </dependency>
 
         <dependency>

@@ -29,6 +29,12 @@ spring:
       fail-on-numbers-for-enums: true
       fail-on-unknown-properties: true
 
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 5MB
+      max-request-size: 6MB
+
 server:
   address: 127.0.0.1
   port: 8082
@@ -48,3 +54,13 @@ app:
     secret: ${COACH_USER_SECRET}
     connect-timeout: 2s
     read-timeout: 3s
+
+  minio:
+    endpoint: http://localhost:${MINIO_API_PORT:9000}
+    access-key: ${COACH_MINIO_ACCESS_KEY}
+    secret-key: ${COACH_MINIO_SECRET_KEY}
+    bucket: ${COACH_MINIO_BUCKET:kyc-documents}
+    max-file-size: 5MB
+    connect-timeout: 3s
+    read-timeout: 10s
+    write-timeout: 10s

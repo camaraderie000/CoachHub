@@ -31,3 +31,7 @@ databaseChangeLog:
   - include:
       file: changes/008-coach-account-status.sql
       relativeToChangelogFile: true
+
+  - include:
+      file: changes/009-public-catalog.sql
+      relativeToChangelogFile: true

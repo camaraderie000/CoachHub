@@ -58,6 +58,14 @@ public class SecurityConfig {
                     "/api/v1/coaches/me/**"
             ).hasRole("COACH");
 
+            // Match the private /me routes above before the public ID patterns.
+            authorize.requestMatchers(
+                    HttpMethod.GET,
+                    "/api/v1/coaches",
+                    "/api/v1/coaches/{coachId}",
+                    "/api/v1/coaches/{coachId}/offerings"
+            ).permitAll();
+
             authorize.anyRequest().denyAll();
         });
 

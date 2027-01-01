@@ -24,6 +24,15 @@ spring:
       hibernate:
         format_sql: true
 
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      connect-timeout: 500ms
+      timeout: 500ms
+      repositories:
+        enabled: false
+
   jackson:
     deserialization:
       fail-on-numbers-for-enums: true
@@ -99,3 +108,8 @@ app:
     batch-size: 10
     lease-seconds: 60
     retry-delay-seconds: 10
+
+  catalog:
+    cache-enabled: ${CATALOG_CACHE_ENABLED:true}
+    card-ttl: 10m
+    search-ttl: 2m

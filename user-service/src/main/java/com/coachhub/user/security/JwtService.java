@@ -49,6 +49,7 @@ public class JwtService {
                 .expiresAt(now.plus(properties.accessTtl()))
                 .id(UUID.randomUUID().toString())
                 .claim("roles", roles)
+                .claim("accountRevision", user.getModerationRevision())
                 .build();
 
         JwsHeader header = JwsHeader

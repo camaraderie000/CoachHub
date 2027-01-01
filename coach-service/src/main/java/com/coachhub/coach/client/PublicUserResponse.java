@@ -5,6 +5,7 @@ import java.util.UUID;
 public record PublicUserResponse(
         UUID userId,
         String displayName,
-        boolean active
+        boolean active,
+        long moderationRevision
 ) {
 }

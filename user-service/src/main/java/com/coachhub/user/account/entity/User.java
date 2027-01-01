@@ -48,6 +48,9 @@ public class User {
     @Column(name = "status", nullable = false, length = 30)
     private UserStatus status;
 
+    @Column(name = "moderation_revision", nullable = false)
+    private long moderationRevision;
+
     @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(
             name = "user_roles",
@@ -121,6 +124,20 @@ public class User {
         }
 
         return added;
+    }
+
+    public long getModerationRevision() {
+        return moderationRevision;
+    }
+
+    public void changeBlockStatus(boolean blocked, Instant now) {
+        UserStatus required = blocked ? UserStatus.ACTIVE : UserStatus.BLOCKED;
+        if (status != required) {
+            throw new IllegalStateException("Invalid account status transition");
+        }
+        status = blocked ? UserStatus.BLOCKED : UserStatus.ACTIVE;
+        moderationRevision++;
+        updatedAt = now;
     }
 
     public boolean hasRole(UserRole role) {

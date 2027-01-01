@@ -86,6 +86,14 @@ public class SecurityConfig {
                     "/internal/**"
             ).denyAll();
 
+            authorize.requestMatchers(
+                    HttpMethod.POST,
+                    "/api/v1/admin/users/*/block",
+                    "/api/v1/admin/users/*/unblock"
+            ).hasRole("ADMIN");
+
+            authorize.requestMatchers("/api/v1/admin/**").denyAll();
+
             authorize.anyRequest().authenticated();
         });
 

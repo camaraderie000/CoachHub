@@ -34,6 +34,16 @@ public enum ErrorCode {
             "Email уже подтверждён"
     ),
 
+    ACCOUNT_MODERATION_FORBIDDEN(
+            HttpStatus.FORBIDDEN,
+            "Нельзя менять статус собственного аккаунта или администратора"
+    ),
+
+    ACCOUNT_STATUS_CONFLICT(
+            HttpStatus.CONFLICT,
+            "Текущий статус аккаунта не допускает эту операцию"
+    ),
+
     ACCOUNT_BLOCKED(
             HttpStatus.FORBIDDEN,
             "Аккаунт заблокирован"

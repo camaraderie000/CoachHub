@@ -4,6 +4,8 @@ import com.coachhub.coach.exception.BusinessException;
 import com.coachhub.coach.exception.ErrorCode;
 import com.coachhub.coach.web.RequestIdFilter;
 import org.slf4j.MDC;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
@@ -78,6 +80,16 @@ public class UserServiceClient {
             throw new BusinessException(
                     ErrorCode.ACCOUNT_INACTIVE
             );
+        }
+
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication instanceof JwtAuthenticationToken token
+                && token.getToken().getSubject().equals(userId.toString())) {
+            // Access tokens from before migration 006 belong to revision zero.
+            Object value = token.getToken().getClaims().getOrDefault("accountRevision", 0L);
+            if (!(value instanceof Number number) || number.longValue() != response.moderationRevision()) {
+                throw new BusinessException(ErrorCode.UNAUTHORIZED);
+            }
         }
 
         return response;

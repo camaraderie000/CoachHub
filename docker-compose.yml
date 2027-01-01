@@ -199,7 +199,7 @@ services:
       - /bin/bash
       - -ec
       - |
-        for topic in coach.verified coach.verified.DLT
+        for topic in coach.verified coach.verified.DLT user.blocked user.blocked.DLT user.unblocked user.unblocked.DLT
         do
           /opt/kafka/bin/kafka-topics.sh \
             --bootstrap-server kafka:29092 \

@@ -12,6 +12,8 @@ import com.coachhub.user.account.repository.AthleteProfileRepository;
 import com.coachhub.user.account.repository.UserRepository;
 import com.coachhub.user.exception.BusinessException;
 import com.coachhub.user.exception.ErrorCode;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -154,7 +156,8 @@ public class UserService {
         return new PublicUserResponse(
                 user.getId(),
                 user.getDisplayName(),
-                user.getStatus() == UserStatus.ACTIVE
+                user.getStatus() == UserStatus.ACTIVE,
+                user.getModerationRevision()
         );
     }
 
@@ -190,6 +193,16 @@ public class UserService {
             throw new BusinessException(
                     ErrorCode.EMAIL_NOT_VERIFIED
             );
+        }
+
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication instanceof JwtAuthenticationToken token
+                && token.getToken().getSubject().equals(user.getId().toString())) {
+            // Access tokens from before migration 006 belong to revision zero.
+            Object value = token.getToken().getClaims().getOrDefault("accountRevision", 0L);
+            if (!(value instanceof Number number) || number.longValue() != user.getModerationRevision()) {
+                throw new BusinessException(ErrorCode.UNAUTHORIZED);
+            }
         }
     }
 

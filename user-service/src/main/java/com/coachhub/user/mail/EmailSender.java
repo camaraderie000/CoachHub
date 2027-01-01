@@ -2,13 +2,9 @@ package com.coachhub.user.mail;
 
 public interface EmailSender {
 
-    void sendVerificationCode(
-            String email,
-            String code
-    );
+    void sendVerificationCode(String email, String code);
 
-    void sendPasswordResetCode(
-            String email,
-            String code
-    );
+    void sendPasswordResetCode(String email, String code);
+
+    void sendCoachVerifiedNotification(String email);
 }

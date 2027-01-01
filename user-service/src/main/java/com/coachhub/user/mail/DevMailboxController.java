@@ -19,55 +19,34 @@ public class DevMailboxController {
 
     private final MockEmailSender mockEmailSender;
 
-    public DevMailboxController(
-            MockEmailSender mockEmailSender
-    ) {
+    public DevMailboxController(MockEmailSender mockEmailSender) {
         this.mockEmailSender = mockEmailSender;
     }
 
     @GetMapping
     public ResponseEntity<Map<String, String>> getMessage(
-
-            @RequestParam("email")
-            String email,
-
-            @RequestParam(
-                    name = "purpose",
-                    defaultValue = "verification"
-            )
-            String purpose,
-
+            @RequestParam("email") String email,
+            @RequestParam(name = "purpose", defaultValue = "verification") String purpose,
             HttpServletRequest request
     ) {
         String address = request.getRemoteAddr();
-
         if (!"127.0.0.1".equals(address)
                 && !"0:0:0:0:0:0:0:1".equals(address)
                 && !"::1".equals(address)) {
-
             return ResponseEntity.notFound().build();
         }
 
         Optional<String> message = switch (purpose) {
-
-            case "verification" ->
-                    mockEmailSender.getVerificationCode(email);
-
-            case "reset" ->
-                    mockEmailSender.getPasswordResetCode(email);
-
+            case "verification" -> mockEmailSender.getVerificationCode(email);
+            case "reset" -> mockEmailSender.getPasswordResetCode(email);
+            case "coach-verified" -> mockEmailSender.getCoachVerifiedNotification(email);
             default -> Optional.empty();
         };
 
-        return message
-                .map(code -> ResponseEntity.ok()
+        String responseField = "coach-verified".equals(purpose) ? "message" : "code";
+        return message.map(content -> ResponseEntity.ok()
                         .cacheControl(CacheControl.noStore())
-                        .body(Map.of(
-                                "email", email,
-                                "code", code
-                        )))
-                .orElseGet(() ->
-                        ResponseEntity.notFound().build()
-                );
+                        .body(Map.of("email", email, responseField, content)))
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 }

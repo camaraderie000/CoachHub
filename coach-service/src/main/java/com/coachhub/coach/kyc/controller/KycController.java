@@ -12,6 +12,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -31,125 +32,61 @@ import java.util.UUID;
 public class KycController {
 
     private final KycApplicationService applicationService;
-
     private final KycDocumentService documentService;
 
-    public KycController(
-            KycApplicationService applicationService,
-            KycDocumentService documentService
-    ) {
+    public KycController(KycApplicationService applicationService, KycDocumentService documentService) {
         this.applicationService = applicationService;
         this.documentService = documentService;
     }
 
     @PostMapping("/applications")
-    public ResponseEntity<KycApplicationResponse> create(
-            @AuthenticationPrincipal Jwt jwt
-    ) {
-        UUID userId = UUID.fromString(jwt.getSubject());
-
-        KycApplicationResponse response =
-                applicationService.create(userId);
-
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(response);
+    public ResponseEntity<KycApplicationResponse> create(@AuthenticationPrincipal Jwt jwt) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(applicationService.create(UUID.fromString(jwt.getSubject())));
     }
 
     @GetMapping("/applications/me")
-    public ResponseEntity<KycApplicationResponse> getCurrent(
-            @AuthenticationPrincipal Jwt jwt
-    ) {
-        UUID userId = UUID.fromString(jwt.getSubject());
-
-        KycApplicationResponse response =
-                applicationService.getCurrent(userId);
-
-        return ResponseEntity
-                .ok()
-                .cacheControl(CacheControl.noStore())
-                .body(response);
+    public ResponseEntity<KycApplicationResponse> getCurrent(@AuthenticationPrincipal Jwt jwt) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(applicationService.getCurrent(UUID.fromString(jwt.getSubject())));
     }
 
-    @PostMapping(
-            value = "/applications/{applicationId}/documents",
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
-    )
+    @PostMapping(value = "/applications/{applicationId}/documents",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<KycDocumentResponse> upload(
             @AuthenticationPrincipal Jwt jwt,
             @PathVariable UUID applicationId,
-            @RequestParam("documentType")
-            KycDocumentType documentType,
+            @RequestParam("documentType") KycDocumentType documentType,
             @RequestPart("file") MultipartFile file
     ) {
-        UUID userId = UUID.fromString(jwt.getSubject());
-
         KycDocumentResponse response = documentService.upload(
-                userId,
-                applicationId,
-                documentType,
-                file
-        );
-
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(response);
+                UUID.fromString(jwt.getSubject()), applicationId, documentType, file);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @PostMapping("/applications/{applicationId}/submit")
     public ResponseEntity<KycApplicationResponse> submit(
-            @AuthenticationPrincipal Jwt jwt,
-            @PathVariable UUID applicationId
+            @AuthenticationPrincipal Jwt jwt, @PathVariable UUID applicationId
     ) {
-        UUID userId = UUID.fromString(jwt.getSubject());
-
-        KycApplicationResponse response =
-                applicationService.submit(
-                        userId,
-                        applicationId
-                );
-
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(applicationService.submit(UUID.fromString(jwt.getSubject()), applicationId));
     }
 
     @GetMapping("/documents/{documentId}")
     public ResponseEntity<byte[]> download(
             @AuthenticationPrincipal Jwt jwt,
+            Authentication authentication,
             @PathVariable UUID documentId
     ) {
-        UUID userId = UUID.fromString(jwt.getSubject());
-
-        DownloadedDocument document =
-                documentService.download(
-                        userId,
-                        documentId
-                );
-
-        ContentDisposition disposition =
-                ContentDisposition.attachment()
-                        .filename(
-                                document.originalFilename(),
-                                StandardCharsets.UTF_8
-                        )
-                        .build();
-
-        return ResponseEntity
-                .ok()
-                .contentType(
-                        MediaType.parseMediaType(
-                                document.contentType()
-                        )
-                )
+        DownloadedDocument document = documentService.download(
+                UUID.fromString(jwt.getSubject()), documentId, authentication);
+        ContentDisposition disposition = ContentDisposition.attachment()
+                .filename(document.originalFilename(), StandardCharsets.UTF_8).build();
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(document.contentType()))
                 .contentLength(document.content().length)
                 .cacheControl(CacheControl.noStore())
-                .header(
-                        HttpHeaders.CONTENT_DISPOSITION,
-                        disposition.toString()
-                )
-                .header(
-                        "X-Content-Type-Options",
-                        "nosniff"
-                )
+                .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
+                .header("X-Content-Type-Options", "nosniff")
                 .body(document.content());
     }
 }

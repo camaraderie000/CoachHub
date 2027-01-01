@@ -19,100 +19,47 @@ public class KycSecurityConfig {
     @Bean
     @Order(1)
     public SecurityFilterChain kycSecurityFilterChain(
-            HttpSecurity http,
-            SecurityErrorHandler securityErrorHandler
+            HttpSecurity http, SecurityErrorHandler securityErrorHandler
     ) throws Exception {
-
-        http
-                .securityMatcher("/api/v1/kyc/**")
-
+        http.securityMatcher("/api/v1/kyc/**", "/api/v1/admin/kyc", "/api/v1/admin/kyc/**")
                 .csrf(AbstractHttpConfigurer::disable)
-
                 .formLogin(AbstractHttpConfigurer::disable)
-
                 .httpBasic(AbstractHttpConfigurer::disable)
-
                 .logout(AbstractHttpConfigurer::disable)
-
                 .requestCache(AbstractHttpConfigurer::disable)
-
-                .sessionManagement(session ->
-                        session.sessionCreationPolicy(
-                                SessionCreationPolicy.STATELESS
-                        )
-                )
-
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(exceptions -> exceptions
-                        .authenticationEntryPoint(
-                                securityErrorHandler
-                        )
-                        .accessDeniedHandler(
-                                securityErrorHandler
-                        )
-                )
-
+                        .authenticationEntryPoint(securityErrorHandler)
+                        .accessDeniedHandler(securityErrorHandler))
                 .authorizeHttpRequests(authorize -> authorize
-
-                        .dispatcherTypeMatchers(
-                                DispatcherType.ERROR
-                        )
-                        .permitAll()
-
-                        .requestMatchers(
-                                HttpMethod.POST,
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/v1/admin/kyc", "/api/v1/admin/kyc/*").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/v1/admin/kyc/*/claim",
+                                "/api/v1/admin/kyc/*/decision").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST,
                                 "/api/v1/kyc/applications",
                                 "/api/v1/kyc/applications/*/documents",
-                                "/api/v1/kyc/applications/*/submit"
-                        )
-                        .hasRole("COACH")
-
-                        .requestMatchers(
-                                HttpMethod.GET,
-                                "/api/v1/kyc/applications/me",
-                                "/api/v1/kyc/documents/*"
-                        )
-                        .hasRole("COACH")
-
-                        .anyRequest()
-                        .denyAll()
-                )
-
+                                "/api/v1/kyc/applications/*/submit").hasRole("COACH")
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/v1/kyc/applications/me").hasRole("COACH")
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/v1/kyc/documents/*").hasAnyRole("COACH", "ADMIN")
+                        .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth2 -> oauth2
-
-                        .authenticationEntryPoint(
-                                securityErrorHandler
-                        )
-
-                        .accessDeniedHandler(
-                                securityErrorHandler
-                        )
-
-                        .jwt(jwt ->
-                                jwt.jwtAuthenticationConverter(
-                                        jwtAuthenticationConverter()
-                                )
-                        )
-                );
-
+                        .authenticationEntryPoint(securityErrorHandler)
+                        .accessDeniedHandler(securityErrorHandler)
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())));
         return http.build();
     }
 
     private JwtAuthenticationConverter jwtAuthenticationConverter() {
-
-        JwtGrantedAuthoritiesConverter authoritiesConverter =
-                new JwtGrantedAuthoritiesConverter();
-
-        authoritiesConverter.setAuthoritiesClaimName("roles");
-
-        authoritiesConverter.setAuthorityPrefix("ROLE_");
-
-        JwtAuthenticationConverter converter =
-                new JwtAuthenticationConverter();
-
-        converter.setJwtGrantedAuthoritiesConverter(
-                authoritiesConverter
-        );
-
+        JwtGrantedAuthoritiesConverter authorities = new JwtGrantedAuthoritiesConverter();
+        authorities.setAuthoritiesClaimName("roles");
+        authorities.setAuthorityPrefix("ROLE_");
+        JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
+        converter.setJwtGrantedAuthoritiesConverter(authorities);
         return converter;
     }
 }

@@ -3,6 +3,7 @@ package com.coachhub.coach.kyc.service;
 import com.coachhub.coach.client.UserServiceClient;
 import com.coachhub.coach.exception.BusinessException;
 import com.coachhub.coach.exception.ErrorCode;
+import com.coachhub.coach.kyc.admin.repository.KycReviewRepository;
 import com.coachhub.coach.kyc.dto.DownloadedDocument;
 import com.coachhub.coach.kyc.dto.KycDocumentResponse;
 import com.coachhub.coach.kyc.entity.KycApplication;
@@ -17,6 +18,8 @@ import com.coachhub.coach.storage.FileStorage;
 import com.coachhub.coach.storage.StoredFile;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -30,27 +33,22 @@ import java.util.UUID;
 @Service
 public class KycDocumentService {
 
-    private static final Logger log =
-            LoggerFactory.getLogger(KycDocumentService.class);
+    private static final Logger log = LoggerFactory.getLogger(KycDocumentService.class);
 
     private final KycDocumentRepository documentRepository;
-
     private final KycApplicationRepository applicationRepository;
-
     private final CoachProfileRepository coachProfileRepository;
-
+    private final KycReviewRepository reviewRepository;
     private final UserServiceClient userServiceClient;
-
     private final FileStorage fileStorage;
-
     private final TransactionTemplate transactionTemplate;
-
     private final Clock clock;
 
     public KycDocumentService(
             KycDocumentRepository documentRepository,
             KycApplicationRepository applicationRepository,
             CoachProfileRepository coachProfileRepository,
+            KycReviewRepository reviewRepository,
             UserServiceClient userServiceClient,
             FileStorage fileStorage,
             TransactionTemplate transactionTemplate,
@@ -59,6 +57,7 @@ public class KycDocumentService {
         this.documentRepository = documentRepository;
         this.applicationRepository = applicationRepository;
         this.coachProfileRepository = coachProfileRepository;
+        this.reviewRepository = reviewRepository;
         this.userServiceClient = userServiceClient;
         this.fileStorage = fileStorage;
         this.transactionTemplate = transactionTemplate;
@@ -66,194 +65,107 @@ public class KycDocumentService {
     }
 
     public KycDocumentResponse upload(
-            UUID userId,
-            UUID applicationId,
-            KycDocumentType documentType,
-            MultipartFile file
+            UUID userId, UUID applicationId, KycDocumentType documentType, MultipartFile file
     ) {
-
         userServiceClient.requireActiveUser(userId);
-
-        UUID coachId = findCoachId(userId);
-
-        KycApplication application = applicationRepository
-                .findByIdAndCoachId(applicationId, coachId)
+        UUID coachId = coachProfileRepository.findByUserId(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.COACH_NOT_FOUND)).getId();
+        KycApplication application = applicationRepository.findByIdAndCoachId(applicationId, coachId)
                 .orElseThrow(this::applicationNotFound);
-
         requireDraft(application);
-
         validateDocumentType(documentType, file);
 
         StoredFile storedFile = fileStorage.upload(file);
-
-        UploadCleanup cleanup = new UploadCleanup(
-                storedFile.fileKey()
-        );
-
+        UploadCleanup cleanup = new UploadCleanup(storedFile.fileKey());
         try {
-
             return transactionTemplate.execute(transaction -> {
-
-                TransactionSynchronizationManager
-                        .registerSynchronization(cleanup);
-
+                TransactionSynchronizationManager.registerSynchronization(cleanup);
                 cleanup.registered = true;
 
-                KycApplication lockedApplication =
-                        applicationRepository
-                                .findOwnedForUpdate(
-                                        applicationId,
-                                        coachId
-                                )
-                                .orElseThrow(
-                                        this::applicationNotFound
-                                );
-
+                KycApplication lockedApplication = applicationRepository
+                        .findOwnedForUpdate(applicationId, coachId)
+                        .orElseThrow(this::applicationNotFound);
                 requireDraft(lockedApplication);
 
                 Instant now = clock.instant();
-
-                KycDocument document = KycDocument.create(
-                        applicationId,
-                        documentType,
-                        storedFile,
-                        now
-                );
-
+                KycDocument document = KycDocument.create(applicationId, documentType, storedFile, now);
                 lockedApplication.documentAdded(now);
-
-                KycDocument saved = documentRepository
-                        .saveAndFlush(document);
-
-                return KycDocumentResponse.from(saved);
+                return KycDocumentResponse.from(documentRepository.saveAndFlush(document));
             });
-
         } catch (RuntimeException exception) {
-
             if (!cleanup.registered) {
                 deleteQuietly(storedFile.fileKey());
             }
-
             throw exception;
         }
     }
 
-    public DownloadedDocument download(
-            UUID userId,
-            UUID documentId
-    ) {
-
+    public DownloadedDocument download(UUID userId, UUID documentId, Authentication authentication) {
         userServiceClient.requireActiveUser(userId);
-
-        UUID coachId = findCoachId(userId);
-
-        KycDocument document = documentRepository
-                .findById(documentId)
+        KycDocument document = documentRepository.findById(documentId)
                 .orElseThrow(this::documentNotFound);
 
-        applicationRepository
-                .findByIdAndCoachId(
-                        document.getApplicationId(),
-                        coachId
-                )
-                .orElseThrow(this::documentNotFound);
+        boolean owner = hasRole(authentication, "ROLE_COACH")
+                && isOwner(userId, document.getApplicationId());
+        boolean reviewer = !owner && hasRole(authentication, "ROLE_ADMIN")
+                && reviewRepository.canReviewDocument(documentId, userId);
+        if (!owner && !reviewer) {
+            throw documentNotFound();
+        }
 
-        byte[] content = fileStorage.download(
-                document.getFileKey()
-        );
-
-        return new DownloadedDocument(
-                document.getOriginalFilename(),
-                document.getContentType(),
-                content
-        );
+        byte[] content = fileStorage.download(document.getFileKey());
+        return new DownloadedDocument(document.getOriginalFilename(), document.getContentType(), content);
     }
 
-    private UUID findCoachId(UUID userId) {
+    private boolean isOwner(UUID userId, UUID applicationId) {
+        return coachProfileRepository.findByUserId(userId)
+                .flatMap(profile -> applicationRepository.findByIdAndCoachId(applicationId, profile.getId()))
+                .isPresent();
+    }
 
-        return coachProfileRepository
-                .findByUserId(userId)
-                .orElseThrow(() ->
-                        new BusinessException(
-                                ErrorCode.COACH_NOT_FOUND
-                        )
-                )
-                .getId();
+    private boolean hasRole(Authentication authentication, String role) {
+        return authentication.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority).anyMatch(role::equals);
     }
 
     private void requireDraft(KycApplication application) {
-
         if (!application.isDraft()) {
-            throw new KycException(
-                    KycErrorCode.KYC_APPLICATION_NOT_DRAFT
-            );
+            throw new KycException(KycErrorCode.KYC_APPLICATION_NOT_DRAFT);
         }
     }
 
-    private void validateDocumentType(
-            KycDocumentType documentType,
-            MultipartFile file
-    ) {
-
+    private void validateDocumentType(KycDocumentType documentType, MultipartFile file) {
         if (documentType == null) {
-            throw new KycException(
-                    KycErrorCode.KYC_INVALID_REQUEST
-            );
+            throw new KycException(KycErrorCode.KYC_INVALID_REQUEST);
         }
-
         if (file == null || file.isEmpty()) {
-            throw new BusinessException(
-                    ErrorCode.FILE_EMPTY
-            );
+            throw new BusinessException(ErrorCode.FILE_EMPTY);
         }
-
-        if (documentType != KycDocumentType.PHOTO) {
-            return;
-        }
-
-        String contentType = file.getContentType();
-
-        boolean isImage =
-                "image/jpeg".equalsIgnoreCase(contentType)
-                        || "image/png".equalsIgnoreCase(contentType);
-
-        if (!isImage) {
-            throw new KycException(
-                    KycErrorCode.KYC_INVALID_PHOTO_TYPE
-            );
+        if (documentType == KycDocumentType.PHOTO
+                && !"image/jpeg".equalsIgnoreCase(file.getContentType())
+                && !"image/png".equalsIgnoreCase(file.getContentType())) {
+            throw new KycException(KycErrorCode.KYC_INVALID_PHOTO_TYPE);
         }
     }
 
     private void deleteQuietly(UUID fileKey) {
-
         try {
             fileStorage.delete(fileKey);
-
         } catch (RuntimeException exception) {
-
-            log.error(
-                    "Failed to clean up an uploaded KYC document"
-            );
+            log.error("Failed to clean up an uploaded KYC document");
         }
     }
 
     private KycException applicationNotFound() {
-        return new KycException(
-                KycErrorCode.KYC_APPLICATION_NOT_FOUND
-        );
+        return new KycException(KycErrorCode.KYC_APPLICATION_NOT_FOUND);
     }
 
     private KycException documentNotFound() {
-        return new KycException(
-                KycErrorCode.KYC_DOCUMENT_NOT_FOUND
-        );
+        return new KycException(KycErrorCode.KYC_DOCUMENT_NOT_FOUND);
     }
 
-    private final class UploadCleanup
-            implements TransactionSynchronization {
-
+    private final class UploadCleanup implements TransactionSynchronization {
         private final UUID fileKey;
-
         private boolean registered;
 
         private UploadCleanup(UUID fileKey) {
@@ -262,15 +174,11 @@ public class KycDocumentService {
 
         @Override
         public void afterCompletion(int status) {
-
             if (status == STATUS_ROLLED_BACK) {
                 deleteQuietly(fileKey);
             }
-
             if (status == STATUS_UNKNOWN) {
-                log.error(
-                        "Unknown transaction outcome for a KYC upload"
-                );
+                log.error("Unknown transaction outcome for a KYC upload");
             }
         }
     }
